@@ -1,0 +1,58 @@
+﻿# Lancement local : un service + son sidecar Dapr par application
+#   dapr run -f dapr.yaml        (Redis doit tourner sur localhost:6379, ce que fait Â« dapr init Â»)
+# PrÃ©requis : pip install -r requirements.txt
+version: 1
+common:
+  resourcesPath: ./components
+  env:
+    APP_VERSION: local
+    TARGETS: producer=http://127.0.0.1:8001,consumer=http://127.0.0.1:8002,prediction=http://127.0.0.1:8003,optimization=http://127.0.0.1:8004,alert=http://127.0.0.1:8005
+apps:
+- appID: producer
+  appDirPath: .
+  appPort: 8001
+  daprHTTPPort: 3501
+  daprGRPCPort: 52001
+  metricsPort: 9091
+  env: {SERVICE: producer, PORT: "8001"}
+  command: ["python", "scripts/run_service.py"]
+- appID: consumer
+  appDirPath: .
+  appPort: 8002
+  daprHTTPPort: 3502
+  daprGRPCPort: 52002
+  metricsPort: 9092
+  env: {SERVICE: consumer, PORT: "8002"}
+  command: ["python", "scripts/run_service.py"]
+- appID: prediction
+  appDirPath: .
+  appPort: 8003
+  daprHTTPPort: 3503
+  daprGRPCPort: 52003
+  metricsPort: 9093
+  env: {SERVICE: prediction, PORT: "8003"}
+  command: ["python", "scripts/run_service.py"]
+- appID: optimization
+  appDirPath: .
+  appPort: 8004
+  daprHTTPPort: 3504
+  daprGRPCPort: 52004
+  metricsPort: 9094
+  env: {SERVICE: optimization, PORT: "8004"}
+  command: ["python", "scripts/run_service.py"]
+- appID: alert
+  appDirPath: .
+  appPort: 8005
+  daprHTTPPort: 3505
+  daprGRPCPort: 52005
+  metricsPort: 9095
+  env: {SERVICE: alert, PORT: "8005"}
+  command: ["python", "scripts/run_service.py"]
+- appID: supervisor
+  appDirPath: .
+  appPort: 8006
+  daprHTTPPort: 3506
+  daprGRPCPort: 52006
+  metricsPort: 9096
+  env: {SERVICE: supervisor, PORT: "8006"}
+  command: ["python", "scripts/run_service.py"]

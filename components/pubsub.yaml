@@ -1,0 +1,17 @@
+# Messagerie asynchrone : Redis Streams derrière l'API Pub/Sub de Dapr
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: localhost:6379
+  - name: redisPassword
+    value: ""
+  - name: redeliverInterval      # un message non acquitté est rejoué après 5 s
+    value: 5s
+  - name: maxLenApprox           # borne la taille des flux Redis
+    value: "10000"

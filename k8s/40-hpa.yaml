@@ -1,0 +1,25 @@
+# Autoscaling : Prediction passe de 1 à 5 réplicas selon la charge CPU.
+# Prérequis : metrics-server (minikube : « minikube addons enable metrics-server »).
+# Kubernetes n'ajoute pas de réplicas parce qu'un événement est publié : il réagit à une MÉTRIQUE.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: prediction
+  namespace: nexwatt
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: prediction
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 60     # 60 % de la requête CPU (50m) du conteneur
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60   # redescend après 60 s de calme (300 s par défaut)

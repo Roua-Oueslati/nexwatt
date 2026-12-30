@@ -1,0 +1,12 @@
+# Configuration appliquée aux sidecars (annotation dapr.io/config: nexwatt-config).
+# SÉCURITÉ : en mode Kubernetes, Dapr active par défaut le mTLS entre sidecars (certificats
+# émis et renouvelés par le service Sentry) : les appels entre microservices sont chiffrés et
+# chaque sidecar prouve son identité. Vérification : « dapr status -k » (dapr-sentry doit tourner).
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: nexwatt-config
+  namespace: nexwatt
+spec:
+  metric:
+    enabled: true

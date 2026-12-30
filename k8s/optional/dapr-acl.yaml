@@ -1,0 +1,28 @@
+# OPTIONNEL — contrôle d'accès Dapr : seul « optimization » peut appeler producer et consumer.
+# NON TESTÉ dans l'environnement de développement (il faut Sentry, donc un vrai cluster).
+#
+# Activation :
+#   kubectl apply -f k8s/optional/dapr-acl.yaml
+#   kubectl -n nexwatt patch deployment producer consumer --type merge \
+#     -p '{"spec":{"template":{"metadata":{"annotations":{"dapr.io/config":"nexwatt-config-acl"}}}}}'
+# Retour arrière : même commande avec "nexwatt-config".
+# Si /optimize répond 503 après activation, vérifiez le trustDomain (essayez "public").
+#   kubectl -n dapr-system get configurations
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: nexwatt-config-acl
+  namespace: nexwatt
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: "cluster.local"
+    policies:
+    - appId: optimization
+      defaultAction: deny
+      trustDomain: "cluster.local"
+      namespace: "nexwatt"
+      operations:
+      - name: /buildings
+        httpVerb: ["GET"]
+        action: allow

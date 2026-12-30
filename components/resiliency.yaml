@@ -1,0 +1,42 @@
+# Résilience gérée par Dapr, sans une ligne de code dans les services
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: nexwatt-resiliency
+spec:
+  policies:
+    timeouts:
+      appCall: 3s
+    retries:
+      retryAppCall:
+        policy: constant
+        duration: 500ms
+        maxRetries: 2
+      retryEvents:
+        policy: exponential
+        maxInterval: 15s
+        maxRetries: 5
+    circuitBreakers:
+      appBreaker:
+        maxRequests: 1
+        interval: 30s
+        timeout: 10s
+        trip: consecutiveFailures > 4
+  targets:
+    apps:
+      producer:
+        timeout: appCall
+        retry: retryAppCall
+        circuitBreaker: appBreaker
+      consumer:
+        timeout: appCall
+        retry: retryAppCall
+        circuitBreaker: appBreaker
+    components:
+      statestore:
+        outbound:
+          timeout: appCall
+          retry: retryAppCall
+      pubsub:
+        inbound:
+          retry: retryEvents

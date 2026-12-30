@@ -1,0 +1,55 @@
+# Composants Dapr. Le mot de passe Redis vient d'un Secret Kubernetes, jamais du YAML.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub
+  namespace: nexwatt
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: redis:6379
+  - name: redisPassword
+    secretKeyRef:
+      name: redis-credentials
+      key: password
+  - name: redeliverInterval
+    value: 5s
+  - name: maxLenApprox
+    value: "10000"
+auth:
+  secretStore: kubernetes
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: statestore
+  namespace: nexwatt
+spec:
+  type: state.redis
+  version: v1
+  metadata:
+  - name: redisHost
+    value: redis:6379
+  - name: redisPassword
+    secretKeyRef:
+      name: redis-credentials
+      key: password
+auth:
+  secretStore: kubernetes
+---
+# Planification : toutes les 60 s, Dapr appelle POST /schedule sur Optimization
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: schedule
+  namespace: nexwatt
+spec:
+  type: bindings.cron
+  version: v1
+  metadata:
+  - name: schedule
+    value: "@every 60s"
+scopes:
+- optimization

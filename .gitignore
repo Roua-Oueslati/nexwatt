@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.local/
+.dapr/
+*.log
+.env
+
+# Outils / ancienne ébauche locale
+.github/modernize/
+/nexwatt/

@@ -1,0 +1,76 @@
+# Prediction : replicas gérés par l'HPA (k8s/40-hpa.yaml), donc pas de champ « replicas ».
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prediction
+  namespace: nexwatt
+  labels: {app: prediction, part-of: nexwatt}
+spec:
+  revisionHistoryLimit: 5        # permet « kubectl rollout undo » (retour à la version précédente)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0       # on démarre le nouveau pod avant d'arrêter l'ancien : zéro coupure
+  selector:
+    matchLabels: {app: prediction}
+  template:
+    metadata:
+      labels: {app: prediction, part-of: nexwatt}
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: prediction
+        dapr.io/app-port: "8000"
+        dapr.io/config: nexwatt-config
+        dapr.io/enable-app-health-check: "true"      # Dapr cesse d'envoyer des événements à une app malade
+        dapr.io/app-health-check-path: /health
+        dapr.io/app-health-probe-interval: "5"
+        dapr.io/app-health-threshold: "3"
+        dapr.io/enable-metrics: "true"
+        dapr.io/metrics-port: "9090"
+        dapr.io/log-level: info
+        dapr.io/sidecar-cpu-request: 25m              # le sidecar compte dans la capacité du cluster
+        dapr.io/sidecar-cpu-limit: 250m
+        dapr.io/sidecar-memory-request: 64Mi
+        dapr.io/sidecar-memory-limit: 256Mi
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      containers:
+      - name: prediction
+        image: nexwatt/prediction:1.0
+        imagePullPolicy: IfNotPresent                 # images construites en local
+        ports:
+        - containerPort: 8000
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {cpu: 500m, memory: 192Mi}
+        readinessProbe:                               # reçoit du trafic seulement si le sidecar est prêt
+          httpGet: {path: /ready, port: 8000}
+          initialDelaySeconds: 3
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:                                # redémarré automatiquement s'il ne répond plus
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 3
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prediction
+  namespace: nexwatt
+  labels: {app: prediction}
+spec:
+  selector: {app: prediction}
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
